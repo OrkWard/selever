@@ -1,4 +1,4 @@
-version = "2.3.0"
+version = "2.3.1"
 author = "OrkWard"
 description = "Fast project tool version dispatcher"
 license = "MIT"
