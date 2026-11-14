@@ -33,6 +33,9 @@ proc shimDir*(): string =
     return absolutePath(explicit)
   getHomeDir() / ".local" / "bin"
 
+proc dispatcherPath*(): string =
+  dataRoot() / "bin" / "selever".addFileExt(ExeExt)
+
 proc fsComponent*(value: string): string =
   const Hex = "0123456789ABCDEF"
   for ch in value:

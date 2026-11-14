@@ -1,4 +1,4 @@
-import std/[algorithm, json, os, sets, strutils]
+import std/[algorithm, json, os, sets, strutils, times]
 
 import ./[catalog, installer, layout, lockfile, namemap]
 
@@ -59,12 +59,42 @@ proc isLegacyManaged(command: string): bool =
   let marker = shimDir() / (command & ".shim")
   fileExists(marker) and readFile(marker).contains("# globver-managed")
 
+proc sameBuild(a, b: string): bool =
+  getFileSize(a) == getFileSize(b) and
+    getLastModificationTime(a) == getLastModificationTime(b)
+
+proc stageDispatcher*(dispatcher = getAppFilename()): string =
+  ## Windows has no exec, so every running shim keeps its dispatcher image
+  ## locked. Shims link to a copy owned by selever; an upgrade renames the
+  ## busy copy aside and moves the new one in, which Windows allows.
+  result = dispatcherPath()
+  try:
+    if fileExists(result) and (sameFile(dispatcher, result) or
+        sameBuild(dispatcher, result)):
+      return
+  except OSError:
+    discard
+  let directory = parentDir(result)
+  var lock = acquireInstallLock(directory / "selever.lock")
+  defer: lock.release()
+  let name = extractFilename(result)
+  for kind, path in walkDir(directory):
+    let entry = extractFilename(path)
+    if kind == pcFile and (entry.startsWith(name & ".old-") or
+        entry.startsWith(name & ".new-")):
+      discard tryRemoveFile(path)
+  if fileExists(result) and sameBuild(dispatcher, result):
+    return
+  let suffix = $getTime().toUnix & "-" & $getCurrentProcessId()
+  let staged = result & ".new-" & suffix
+  copyFile(dispatcher, staged)
+  if fileExists(result):
+    moveFile(result, result & ".old-" & suffix)
+  moveFile(staged, result)
+
 proc dispatcherTarget(dispatcher: string): string =
   when defined(windows):
-    let current = parentDir(parentDir(dispatcher)) / "current" /
-      extractFilename(dispatcher)
-    if fileExists(current):
-      return current
+    stageDispatcher(dispatcher)
   else:
     # getAppFilename resolves symlinks, so a Homebrew install yields a
     # versioned Cellar path that vanishes on upgrade. Prefer the stable PATH
@@ -80,7 +110,7 @@ proc dispatcherTarget(dispatcher: string): string =
           return candidate
       except OSError:
         discard
-  dispatcher
+    dispatcher
 
 proc ensureShim(command, source: string; alreadyManaged: bool) =
   if command.len == 0 or command.toLowerAscii() == "selever" or

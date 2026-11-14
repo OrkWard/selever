@@ -344,7 +344,7 @@ suite "installer":
       check not fileExists(shimDir() / executableName(command))
 
   when defined(windows):
-    test "Windows shims target the stable Scoop current path":
+    test "Windows shims target a selever-owned dispatcher copy":
       let root = createTempDir("selever-current-shim-", "")
       defer: removeDir(root)
       putEnv("SELEVER_DATA_DIR", root / "data")
@@ -360,22 +360,26 @@ suite "installer":
       let node = runtimeExecutable(tool, runtimeInstallDir(tool, version))
       createDir(parentDir(node))
       writeExecutable(node)
-
-      let appRoot = root / "apps" / "selever"
-      let dispatcher = appRoot / "2.2.1" / "selever.exe"
-      let current = appRoot / "current" / "selever.exe"
-      createDir(parentDir(dispatcher))
-      createDir(parentDir(current))
-      writeFile(dispatcher, "versioned")
-      writeFile(current, "current")
-
-      syncShims([
+      let installed = [
         InstalledSelection(tool: tool, request: version, version: version),
-      ], dispatcher)
+      ]
+
+      let dispatcher = root / "opt" / "selever" / "2.2.1" / "selever.exe"
+      createDir(parentDir(dispatcher))
+      writeFile(dispatcher, "old")
+      syncShims(installed, dispatcher)
       let shim = shimDir() / "node.exe"
       check symlinkExists(shim)
-      check sameFile(current, shim)
+      check sameFile(dispatcherPath(), shim)
       check not sameFile(dispatcher, shim)
+      check readFile(shim) == "old"
+
+      let upgraded = root / "opt" / "selever" / "2.2.2" / "selever.exe"
+      createDir(parentDir(upgraded))
+      writeFile(upgraded, "upgraded")
+      check stageDispatcher(upgraded) == dispatcherPath()
+      check readFile(shim) == "upgraded"
+      check readFile(dispatcher) == "old"
 
   test "sync creates a native dispatcher shim":
     let root = createTempDir("selever-shims-", "")
@@ -406,4 +410,7 @@ suite "installer":
     let shim = shimDir() / executableName("node")
     check fileExists(shim)
     check symlinkExists(shim)
-    check sameFile(dispatcher, shim)
+    when defined(windows):
+      check sameFile(dispatcherPath(), shim)
+    else:
+      check sameFile(dispatcher, shim)
