@@ -1,17 +1,6 @@
-# Nim build output
-/selever
-/selever.exe
-/bin/
-*.exe
-*.exe~
-*.pdb
-/tests/test_toolversions
-/tests/test_dispatch
-/tests/test_installer
-/tests/test_cli
-/bench/shim_latency
-/nimcache/
-/nimbledeps/
+# Zig build output
+/zig-out/
+/.zig-cache/
 
 # IDE
 .idea/
@@ -19,5 +8,3 @@
 *.swp
 *.swo
 *~
-nimble.develop
-nimble.paths

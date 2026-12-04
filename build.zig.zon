@@ -1,0 +1,12 @@
+.{
+    .name = .selever,
+    .version = "2.3.1",
+    .fingerprint = 0xbe128d4c95836136,
+    .minimum_zig_version = "0.18.0-dev.1346+06fd954b4",
+    .dependencies = .{},
+    .paths = .{
+        "build.zig",
+        "build.zig.zon",
+        "src",
+    },
+}
