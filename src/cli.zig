@@ -1,6 +1,7 @@
 const std = @import("std");
 const mem = std.mem;
 
+const build_options = @import("build_options");
 const Context = @import("Context.zig");
 const catalog = @import("catalog.zig");
 const execenv = @import("execenv.zig");
@@ -23,6 +24,7 @@ pub const usage =
     \\  selever list
     \\  selever ls
     \\  selever exec -- <command> [arguments...]
+    \\  selever version
     \\
     \\Supported tools and selectors:
     \\  nodejs        latest | lts | lts/<codename> | <version-prefix>
@@ -160,6 +162,11 @@ fn runCommand(ctx: *Context, arguments: []const []const u8) !u32 {
         return runList(ctx);
     }
     if (mem.eql(u8, command, "exec")) return runExec(ctx, rest);
+    if (mem.eql(u8, command, "version") or mem.eql(u8, command, "-V") or mem.eql(u8, command, "--version")) {
+        if (rest.len != 0) return ctx.invalid("version accepts no arguments", .{});
+        try ctx.print("selever {s}", .{build_options.version});
+        return exit_success;
+    }
     if (mem.eql(u8, command, "-h") or mem.eql(u8, command, "--help")) {
         if (rest.len != 0) return ctx.invalid("help accepts no arguments", .{});
         try ctx.print("{s}", .{usage});

@@ -4,11 +4,15 @@ pub fn build(b: *std.Build) void {
     const target = b.standardTargetOptions(.{});
     const optimize = b.standardOptimizeOption(.{});
 
+    const options = b.addOptions();
+    options.addOption([]const u8, "version", @import("build.zig.zon").version);
+
     const selever = b.addModule("selever", .{
         .root_source_file = b.path("src/selever.zig"),
         .target = target,
         .optimize = optimize,
     });
+    selever.addOptions("build_options", options);
 
     const exe = b.addExecutable(.{
         .name = "selever",
