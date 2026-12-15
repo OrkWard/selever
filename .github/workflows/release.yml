@@ -1,0 +1,41 @@
+name: release
+
+# Builds the x86_64-linux binary for a pushed tag and attaches it to the
+# GitHub release. The aarch64-macos binary is built and uploaded by hand.
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag to build
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      # Uses minimum_zig_version from build.zig.zon.
+      - uses: mlugg/setup-zig@v2
+      - name: Build
+        run: |
+          zig build -Doptimize=ReleaseSafe -Dtarget=x86_64-linux -Dcpu=baseline --prefix out
+          archive="selever-${TAG#v}-x86_64-linux.tar.gz"
+          tar -czf "$archive" -C out/bin selever
+          echo "ARCHIVE=$archive" >> "$GITHUB_ENV"
+      - name: Test
+        run: zig build test --summary all
+      - name: Upload
+        run: |
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --verify-tag --title "$TAG" --notes ""
+          gh release upload "$TAG" "$ARCHIVE"
