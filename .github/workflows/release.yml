@@ -25,8 +25,10 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ env.TAG }}
-      # Uses minimum_zig_version from build.zig.zon.
+      # Dev builds of minimum_zig_version drop off ziglang.org and its mirrors.
       - uses: mlugg/setup-zig@v2
+        with:
+          version: 0.18.0-dev.1399+c621b773a
       - name: Build
         run: |
           zig build -Doptimize=ReleaseSafe -Dtarget=x86_64-linux -Dcpu=baseline --prefix out
